@@ -1,3 +1,116 @@
+/*const express = require('express');
+const cors = require('cors');
+const mongoose = require('mongoose');
+
+const app = express();
+const PORT = 5000;
+
+app.use(cors());
+app.use(express.json());
+
+mongoose
+  .connect('mongodb://127.0.0.1:27017/expense_tracker')
+  .then(() => console.log('MongoDB Connected'))
+  .catch((err) => console.error('MongoDB Connection Error:', err));
+
+const expenseSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true, trim: true },
+  category: { type: String, required: true },
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+});
+
+const Expense = mongoose.model('Expense', expenseSchema);
+
+app.get('/api/expenses', async (req, res) => {
+  try {
+    const expenses = await Expense.find();
+    res.json(expenses);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.post('/api/expenses', async (req, res) => {
+  try {
+    const cleanId = String(req.body.id).trim();
+    const existing = await Expense.findOne({ id: cleanId });
+    if (existing) {
+      return res.status(400).json({ message: 'Expense ID already exists' });
+    }
+    const newExpense = new Expense({
+      id: cleanId,
+      category: req.body.category,
+      name: req.body.name,
+      price: Number(req.body.price),
+    });
+    const savedExpense = await newExpense.save();
+    res.status(201).json(savedExpense);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+app.put('/api/expenses/:id', async (req, res) => {
+  try {
+    const cleanId = String(req.params.id).trim();
+    const updatedExpense = await Expense.findOneAndUpdate(
+      { id: cleanId },
+      {
+        category: req.body.category,
+        name: req.body.name,
+        price: Number(req.body.price),
+      },
+      { returnDocument: 'after' }
+    );
+    if (!updatedExpense) {
+      return res.status(404).json({ message: 'Expense not found' });
+    }
+    res.json(updatedExpense);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+
+app.delete('/api/expenses/:id', async (req, res) => {
+  try {
+    const cleanId = String(req.params.id).trim();
+    const deleted = await Expense.findOneAndDelete({ id: cleanId });
+    if (!deleted) {
+      return res.status(404).json({ message: 'Expense not found' });
+    }
+    res.json({ id: cleanId });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
+*/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const express = require('express');
 const mongoose = require('mongoose');
@@ -6,7 +119,8 @@ require('dotenv').config();
 
 const app = express();
 
-app.use(cors());
+// An empty origin list blocks the React app, so allow the local dev addresses
+app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:5173'] }));
 app.use(express.json());
 
 mongoose.connect(process.env.MONGO_URI)
@@ -15,8 +129,9 @@ mongoose.connect(process.env.MONGO_URI)
 
         const count = await Product.countDocuments();
 
-        if (count === 0) {
-            await Product.insertMany([
+        // Top up the store to 10 products using samples that are not already saved
+        if (count < 10) {
+            const sampleProducts = [
                 {
                     name: 'Wireless Headphones',
                     description: 'High quality wireless headphones with clear sound.',
@@ -64,10 +179,48 @@ mongoose.connect(process.env.MONGO_URI)
                     category: 'Home',
                     stock: 40,
                     image: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=600'
+                },
+                {
+                    name: 'Bluetooth Speaker',
+                    description: 'Portable speaker with deep bass and long battery life.',
+                    price: 1299,
+                    category: 'Electronics',
+                    stock: 22,
+                    image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=600'
+                },
+                {
+                    name: 'Mechanical Keyboard',
+                    description: 'Responsive keyboard for work and gaming.',
+                    price: 2199,
+                    category: 'Electronics',
+                    stock: 12,
+                    image: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600'
+                },
+                {
+                    name: 'Water Bottle',
+                    description: 'Reusable insulated bottle for hot and cold drinks.',
+                    price: 499,
+                    category: 'Home',
+                    stock: 35,
+                    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600'
+                },
+                {
+                    name: 'Desk Lamp',
+                    description: 'Modern lamp for study and office desks.',
+                    price: 899,
+                    category: 'Home',
+                    stock: 16,
+                    image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600'
                 }
-            ]);
+            ];
 
-            console.log('Sample products added');
+            const savedNames = await Product.distinct('name');
+            const missing = sampleProducts
+                .filter((item) => !savedNames.includes(item.name))
+                .slice(0, 10 - count);
+
+            await Product.insertMany(missing);
+            console.log(`${missing.length} sample products added`);
         }
 
         app.listen(process.env.PORT || 5000, () => {
